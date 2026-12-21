@@ -358,6 +358,7 @@ Subscribe
 </button> </div> <div data-turnstile-container data-sitekey="0x4AAAAAAG7WhzT_UXUm62hc"></div> </form> </div> <p data-signup-status role="status" aria-live="polite" class="mt-2.5 text-xs text-gray-600 hidden m-0"></p> </section> <script>
   (() => {
     const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    const TOKEN_MAX_AGE_MS = 240000; // Refresh tokens older than 4m (Turnstile TTL is 5m)
     let scriptPromise = null;
 
     const loadTurnstileScript = () => {
@@ -367,18 +368,29 @@ Subscribe
         const existing = document.querySelector(`script[src="${TURNSTILE_SRC}"]`);
         if (existing) {
           existing.addEventListener('load', () => resolve(window.turnstile), { once: true });
-          existing.addEventListener('error', () => reject(new Error('turnstile_load_failed')), {
-            once: true,
-          });
+          existing.addEventListener(
+            'error',
+            () => {
+              scriptPromise = null;
+              reject(new Error('turnstile_load_failed'));
+            },
+            { once: true }
+          );
           return;
         }
         const script = document.createElement('script');
         script.src = TURNSTILE_SRC;
         script.async = true;
         script.addEventListener('load', () => resolve(window.turnstile), { once: true });
-        script.addEventListener('error', () => reject(new Error('turnstile_load_failed')), {
-          once: true,
-        });
+        script.addEventListener(
+          'error',
+          () => {
+            scriptPromise = null;
+            script.remove();
+            reject(new Error('turnstile_load_failed'));
+          },
+          { once: true }
+        );
         document.head.appendChild(script);
       });
       return scriptPromise;
@@ -398,7 +410,10 @@ Subscribe
       const tsContainer = form.querySelector('[data-turnstile-container]');
 
       let widgetId = undefined;
+      let widgetInitPromise = null;
+      let widgetState = 'uninitialized'; // uninitialized | pending | ready | expired | error
       let latestToken = '';
+      let tokenIssuedAt = 0;
       let isInteractive = false;
       let tokenWaiters = [];
 
@@ -412,54 +427,86 @@ Subscribe
         });
       };
 
-      const ensureWidget = async () => {
-        if (!tsContainer) return;
-        const ts = await loadTurnstileScript();
-        if (!ts || widgetId !== undefined) return;
-        widgetId = ts.render(tsContainer, {
-          sitekey: tsContainer.dataset.sitekey || '',
-          action: 'signup',
-          appearance: 'interaction-only',
-          theme: 'light',
-          callback: (token) => {
-            latestToken = token || '';
-            tsContainer.classList.remove('mt-2.5');
-            isInteractive = false;
-            settleWaiters(latestToken, null);
-          },
-          'expired-callback': () => {
-            latestToken = '';
-          },
-          'error-callback': () => {
-            latestToken = '';
-            settleWaiters('', new Error('turnstile_challenge_failed'));
-          },
-          'before-interactive-callback': () => {
-            isInteractive = true;
-            tsContainer.classList.add('mt-2.5');
-          },
-          'after-interactive-callback': () => {
-            isInteractive = false;
-            tsContainer.classList.remove('mt-2.5');
-          },
-        });
+      const ensureWidget = () => {
+        if (!tsContainer) return Promise.resolve();
+        if (widgetId !== undefined) return Promise.resolve();
+        if (widgetInitPromise) return widgetInitPromise;
+        widgetInitPromise = loadTurnstileScript()
+          .then((ts) => {
+            if (!ts || widgetId !== undefined) return;
+            widgetState = 'pending';
+            widgetId = ts.render(tsContainer, {
+              sitekey: tsContainer.dataset.sitekey || '',
+              action: 'signup',
+              appearance: 'interaction-only',
+              theme: 'light',
+              'refresh-expired': 'auto',
+              callback: (token) => {
+                latestToken = token || '';
+                tokenIssuedAt = Date.now();
+                widgetState = latestToken ? 'ready' : 'error';
+                tsContainer.classList.remove('mt-2.5');
+                isInteractive = false;
+                if (latestToken) {
+                  settleWaiters(latestToken, null);
+                } else {
+                  settleWaiters('', new Error('turnstile_empty_token'));
+                }
+              },
+              'expired-callback': () => {
+                latestToken = '';
+                tokenIssuedAt = 0;
+                widgetState = 'expired';
+              },
+              'timeout-callback': () => {
+                latestToken = '';
+                tokenIssuedAt = 0;
+                widgetState = 'expired';
+              },
+              'error-callback': () => {
+                latestToken = '';
+                tokenIssuedAt = 0;
+                widgetState = 'error';
+                settleWaiters('', new Error('turnstile_challenge_failed'));
+              },
+              'before-interactive-callback': () => {
+                isInteractive = true;
+                tsContainer.classList.add('mt-2.5');
+              },
+              'after-interactive-callback': () => {
+                isInteractive = false;
+                tsContainer.classList.remove('mt-2.5');
+              },
+            });
+          })
+          .finally(() => {
+            widgetInitPromise = null;
+          });
+        return widgetInitPromise;
       };
 
       const getFreshToken = async () => {
         await ensureWidget();
-        const formToken = new FormData(form).get('cf-turnstile-response');
-        if (typeof formToken === 'string' && formToken.length > 0) {
-          return formToken;
+        if (
+          widgetState === 'ready' &&
+          latestToken &&
+          Date.now() - tokenIssuedAt < TOKEN_MAX_AGE_MS
+        ) {
+          return latestToken;
         }
-        if (latestToken) return latestToken;
+        if (widgetId !== undefined && window.turnstile && widgetState !== 'pending') {
+          latestToken = '';
+          tokenIssuedAt = 0;
+          widgetState = 'pending';
+          window.turnstile.reset(widgetId);
+        }
         return new Promise((resolve, reject) => {
-          const timeoutMs = isInteractive ? 60000 : 10000;
+          const timeoutMs = isInteractive ? 60000 : 12000;
           const waiter = {
             resolve,
             reject,
             timer: setTimeout(() => {
               if (isInteractive) {
-                // Give user more time if interactive challenge appeared during wait
                 waiter.timer = setTimeout(() => {
                   tokenWaiters = tokenWaiters.filter((w) => w !== waiter);
                   reject(new Error('turnstile_timeout'));
@@ -525,7 +572,7 @@ Subscribe
           try {
             turnstileToken = await getFreshToken();
           } catch {
-            showStatus('Verification timed out. Please try clicking Subscribe again.', true);
+            showStatus('Verification could not complete. Please click Subscribe again.', true);
             return;
           }
 
@@ -560,7 +607,9 @@ Subscribe
           showStatus('Network error. Please check your connection and try again.', true);
         } finally {
           latestToken = '';
+          tokenIssuedAt = 0;
           if (widgetId !== undefined && window.turnstile) {
+            widgetState = 'pending';
             window.turnstile.reset(widgetId);
           }
           if (tsContainer) {
