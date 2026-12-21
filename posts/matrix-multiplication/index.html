@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Complexity of Matrix Multiplication — johnpr.dev</title><meta name="description" content="How fast can we go?"><link rel="canonical" href="https://johnpr.dev/posts/matrix-multiplication/"><meta property="og:site_name" content="johnpr.dev"><meta property="og:title" content="The Complexity of Matrix Multiplication — johnpr.dev"><meta property="og:description" content="How fast can we go?"><meta property="og:type" content="article"><meta property="og:url" content="https://johnpr.dev/posts/matrix-multiplication/"><meta property="article:published_time" content="2020-10-13T12:40:05.000Z"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="The Complexity of Matrix Multiplication — johnpr.dev"><meta name="twitter:description" content="How fast can we go?"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/_astro/index.CUMhhgKO.css"></head> <body class="bg-[#fcfcfb] text-[#1f2937] antialiased"> <div class="min-h-screen flex flex-col justify-between"> <nav class="bg-[#fcfcfb]"> <div class="mx-auto max-w-6xl px-4 sm:px-6 border-[#e5e4de] border-b"> <div class="flex items-center justify-between"> <a href="/" class="inline-flex items-center gap-1.5 text-black px-4 sm:px-5 py-2 hover:text-blue-400 transition-colors"> <span>johnpr.dev</span> <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" height="24" width="24" class="inline" aria-hidden="true"> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path> </svg> </a> <div class="flex space-x-2 sm:space-x-4"> <a href="/" class="hover:text-blue-400 block px-3 sm:px-5 py-2 rounded-md text-base font-medium m-1 transition-colors">
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Complexity of Matrix Multiplication — johnpr.dev</title><meta name="description" content="How fast can we go?"><link rel="canonical" href="https://johnpr.dev/posts/matrix-multiplication/"><meta property="og:site_name" content="johnpr.dev"><meta property="og:title" content="The Complexity of Matrix Multiplication — johnpr.dev"><meta property="og:description" content="How fast can we go?"><meta property="og:type" content="article"><meta property="og:url" content="https://johnpr.dev/posts/matrix-multiplication/"><meta property="article:published_time" content="2020-10-13T12:40:05.000Z"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="The Complexity of Matrix Multiplication — johnpr.dev"><meta name="twitter:description" content="How fast can we go?"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/_astro/index.DS05YLez.css"></head> <body class="bg-[#fcfcfb] text-[#1f2937] antialiased"> <div class="min-h-screen flex flex-col justify-between"> <nav class="bg-[#fcfcfb]"> <div class="mx-auto max-w-6xl px-4 sm:px-6 border-[#e5e4de] border-b"> <div class="flex items-center justify-between"> <a href="/" class="inline-flex items-center gap-1.5 text-black px-4 sm:px-5 py-2 hover:text-blue-400 transition-colors"> <span>johnpr.dev</span> <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" height="24" width="24" class="inline" aria-hidden="true"> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path> </svg> </a> <div class="flex space-x-2 sm:space-x-4"> <a href="/" class="hover:text-blue-400 block px-3 sm:px-5 py-2 rounded-md text-base font-medium m-1 transition-colors">
 Home
 </a> <a href="/projects/" class="hover:text-blue-400 block px-3 sm:px-5 py-2 rounded-md text-base font-medium m-1 transition-colors">
 Projects
@@ -76,14 +76,41 @@ In the spirit of this we can instead write our Tensor as <span class="katex"><sp
 <p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ω</mi><mo>=</mo><msub><mrow><mi>lim</mi><mo>⁡</mo></mrow><mrow><mi>n</mi><mo>→</mo><mi mathvariant="normal">∞</mi></mrow></msub><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mi>n</mi></msub><mo stretchy="false">(</mo><mi>b</mi><mi>r</mi><mi>k</mi><mo stretchy="false">(</mo><mo stretchy="false">⟨</mo><mi>n</mi><mo stretchy="false">⟩</mo><mo stretchy="false">)</mo><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex"> \omega = \lim_{n \rightarrow \infty} \log_n (brk(\langle n \rangle))</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">ω</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mop">lim</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span><span class="mrel mtight">→</span><span class="mord mtight">∞</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.0573em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">b</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mopen">(⟨</span><span class="mord mathnormal">n</span><span class="mclose">⟩))</span></span></span></span></p>
 <p>Where <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mi>r</mi><mi>k</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">brk(t)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">b</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span>is the border rank of the tensor.</p>
 <p>It has been shown that <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mi>k</mi><mo stretchy="false">(</mo><mo stretchy="false">⟨</mo><mn>2</mn><mo stretchy="false">⟩</mo><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>=</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">rk(\langle 2 \rangle)) = 7</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="mopen">(⟨</span><span class="mord">2</span><span class="mclose">⟩))</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">7</span></span></span></span>,  this fact and the sub-multiplicity of tensor rank allows us to bound <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ω</mi><mo>≤</mo><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>2</mn></msub><mo stretchy="false">(</mo><mn>7</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\omega \leq \log_2(7)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7719em;vertical-align:-0.136em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">ω</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.207em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">7</span><span class="mclose">)</span></span></span></span>. <strong>This is the same bound we get by using Stattens Algorithm!</strong></p>
-<p>This is actually what Stratten’s Algorithm is doing. We are decomposing the <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⟨</mo><mn>2</mn><mo stretchy="false">⟩</mo></mrow><annotation encoding="application/x-tex">\langle 2 \rangle</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">⟨</span><span class="mord">2</span><span class="mclose">⟩</span></span></span></span> tensor into <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7</mn></mrow><annotation encoding="application/x-tex">7</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">7</span></span></span></span> rank 1 tensors. The seemingly random matrixes represent this decomposition!</p> </div> <section aria-labelledby="email-signup-heading" class="mt-12 rounded-md border border-[#e5e4de] bg-[#f8f7f3] px-5 py-4 sm:px-6 sm:py-5"> <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"> <div class="min-w-0"> <h2 id="email-signup-heading" class="text-sm font-semibold tracking-tight text-[#111827] m-0">
+<p>This is actually what Stratten’s Algorithm is doing. We are decomposing the <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⟨</mo><mn>2</mn><mo stretchy="false">⟩</mo></mrow><annotation encoding="application/x-tex">\langle 2 \rangle</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">⟨</span><span class="mord">2</span><span class="mclose">⟩</span></span></span></span> tensor into <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7</mn></mrow><annotation encoding="application/x-tex">7</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">7</span></span></span></span> rank 1 tensors. The seemingly random matrixes represent this decomposition!</p> </div> <section data-signup-section aria-labelledby="email-signup-heading" class="mt-12 rounded-md border border-[#e5e4de] bg-[#f8f7f3] px-5 py-4 sm:px-6 sm:py-5"> <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"> <div class="min-w-0"> <h2 id="email-signup-heading" class="text-sm font-semibold tracking-tight text-[#111827] m-0">
 Get new posts by email
 </h2> <p class="mt-0.5 text-[15px] leading-snug text-gray-600 font-serif m-0">
 Occasional emails when I publish something new. No spam, unsubscribe anytime.
-</p> </div> <form data-signup-form action="https://subscribe.johnpr.dev/subscribe" method="post" class="flex w-full sm:w-auto flex-col sm:flex-row gap-2 shrink-0"> <input type="hidden" name="source" value="/posts/matrix-multiplication/"> <div class="hidden" aria-hidden="true"> <label for="signup-website">Leave this field empty</label> <input id="signup-website" type="text" name="website" tabindex="-1" autocomplete="off"> </div> <label for="signup-email" class="sr-only">Email address</label> <input id="signup-email" type="email" name="email" required autocomplete="email" placeholder="you@example.com" class="w-full sm:w-56 rounded border border-[#d6d4cc] bg-white px-3 py-1.5 text-sm text-[#111827] placeholder-gray-400 focus:border-[#05668d] focus:outline-none focus:ring-1 focus:ring-[#05668d]"> <button type="submit" class="rounded bg-[#111827] px-3.5 py-1.5 text-sm font-medium text-white hover:bg-[#05668d] transition-colors cursor-pointer disabled:opacity-60">
+</p> </div> <form data-signup-form action="https://subscribe.johnpr.dev/subscribe" method="post" class="flex w-full sm:w-auto flex-col items-stretch sm:items-end shrink-0"> <input type="hidden" name="source" value="/posts/matrix-multiplication/"> <div class="hidden" aria-hidden="true"> <label for="signup-website">Leave this field empty</label> <input id="signup-website" type="text" name="website" tabindex="-1" autocomplete="off"> </div> <div class="flex w-full sm:w-auto flex-col sm:flex-row gap-2"> <label for="signup-email" class="sr-only">Email address</label> <input id="signup-email" type="email" name="email" required autocomplete="email" placeholder="you@example.com" class="w-full sm:w-56 rounded border border-[#d6d4cc] bg-white px-3 py-1.5 text-sm text-[#111827] placeholder-gray-400 focus:border-[#05668d] focus:outline-none focus:ring-1 focus:ring-[#05668d]"> <button type="submit" class="rounded bg-[#111827] px-3.5 py-1.5 text-sm font-medium text-white hover:bg-[#05668d] transition-colors cursor-pointer disabled:opacity-60">
 Subscribe
-</button> </form> </div> <p data-signup-status role="status" aria-live="polite" class="mt-2.5 text-xs text-gray-600 hidden m-0"></p> </section> <script>
+</button> </div> <div data-turnstile-container data-sitekey="0x4AAAAAAG7WhzT_UXUm62hc"></div> </form> </div> <p data-signup-status role="status" aria-live="polite" class="mt-2.5 text-xs text-gray-600 hidden m-0"></p> </section> <script>
   (() => {
+    const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    let scriptPromise = null;
+
+    const loadTurnstileScript = () => {
+      if (window.turnstile) return Promise.resolve(window.turnstile);
+      if (scriptPromise) return scriptPromise;
+      scriptPromise = new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src="${TURNSTILE_SRC}"]`);
+        if (existing) {
+          existing.addEventListener('load', () => resolve(window.turnstile), { once: true });
+          existing.addEventListener('error', () => reject(new Error('turnstile_load_failed')), {
+            once: true,
+          });
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = TURNSTILE_SRC;
+        script.async = true;
+        script.addEventListener('load', () => resolve(window.turnstile), { once: true });
+        script.addEventListener('error', () => reject(new Error('turnstile_load_failed')), {
+          once: true,
+        });
+        document.head.appendChild(script);
+      });
+      return scriptPromise;
+    };
+
     const forms = document.querySelectorAll('[data-signup-form]');
     forms.forEach((form) => {
       if (form.dataset.bound === 'true') return;
@@ -95,6 +122,112 @@ Subscribe
       const emailInput = form.querySelector('input[name="email"]');
       const sourceInput = form.querySelector('input[name="source"]');
       const honeypotInput = form.querySelector('input[name="website"]');
+      const tsContainer = form.querySelector('[data-turnstile-container]');
+
+      let widgetId = undefined;
+      let latestToken = '';
+      let isInteractive = false;
+      let tokenWaiters = [];
+
+      const settleWaiters = (token, err) => {
+        const pending = tokenWaiters;
+        tokenWaiters = [];
+        pending.forEach((w) => {
+          clearTimeout(w.timer);
+          if (err) w.reject(err);
+          else w.resolve(token);
+        });
+      };
+
+      const ensureWidget = async () => {
+        if (!tsContainer) return;
+        const ts = await loadTurnstileScript();
+        if (!ts || widgetId !== undefined) return;
+        widgetId = ts.render(tsContainer, {
+          sitekey: tsContainer.dataset.sitekey || '',
+          action: 'signup',
+          appearance: 'interaction-only',
+          theme: 'light',
+          callback: (token) => {
+            latestToken = token || '';
+            tsContainer.classList.remove('mt-2.5');
+            isInteractive = false;
+            settleWaiters(latestToken, null);
+          },
+          'expired-callback': () => {
+            latestToken = '';
+          },
+          'error-callback': () => {
+            latestToken = '';
+            settleWaiters('', new Error('turnstile_challenge_failed'));
+          },
+          'before-interactive-callback': () => {
+            isInteractive = true;
+            tsContainer.classList.add('mt-2.5');
+          },
+          'after-interactive-callback': () => {
+            isInteractive = false;
+            tsContainer.classList.remove('mt-2.5');
+          },
+        });
+      };
+
+      const getFreshToken = async () => {
+        await ensureWidget();
+        const formToken = new FormData(form).get('cf-turnstile-response');
+        if (typeof formToken === 'string' && formToken.length > 0) {
+          return formToken;
+        }
+        if (latestToken) return latestToken;
+        return new Promise((resolve, reject) => {
+          const timeoutMs = isInteractive ? 60000 : 10000;
+          const waiter = {
+            resolve,
+            reject,
+            timer: setTimeout(() => {
+              if (isInteractive) {
+                // Give user more time if interactive challenge appeared during wait
+                waiter.timer = setTimeout(() => {
+                  tokenWaiters = tokenWaiters.filter((w) => w !== waiter);
+                  reject(new Error('turnstile_timeout'));
+                }, 50000);
+                return;
+              }
+              tokenWaiters = tokenWaiters.filter((w) => w !== waiter);
+              reject(new Error('turnstile_timeout'));
+            }, timeoutMs),
+          };
+          tokenWaiters.push(waiter);
+        });
+      };
+
+      // Lazy-load Turnstile near viewport or on interaction (zero initial page-load overhead)
+      if (section && 'IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+              io.disconnect();
+              ensureWidget().catch(() => {});
+            }
+          },
+          { rootMargin: '400px' }
+        );
+        io.observe(section);
+      }
+      form.addEventListener(
+        'focusin',
+        () => {
+          ensureWidget().catch(() => {});
+        },
+        { once: true }
+      );
+      form.addEventListener(
+        'pointerenter',
+        () => {
+          ensureWidget().catch(() => {});
+        },
+        { once: true }
+      );
 
       const showStatus = (text, isError) => {
         if (!statusEl) return;
@@ -111,10 +244,22 @@ Subscribe
 
         if (button) {
           button.disabled = true;
-          button.textContent = 'Subscribing…';
+          button.textContent = 'Verifying…';
         }
 
         try {
+          let turnstileToken = '';
+          try {
+            turnstileToken = await getFreshToken();
+          } catch {
+            showStatus('Verification timed out. Please try clicking Subscribe again.', true);
+            return;
+          }
+
+          if (button) {
+            button.textContent = 'Subscribing…';
+          }
+
           const res = await fetch(form.action, {
             method: 'POST',
             headers: {
@@ -125,6 +270,7 @@ Subscribe
               email,
               source: sourceInput ? sourceInput.value : window.location.pathname,
               website: honeypotInput ? honeypotInput.value : '',
+              'cf-turnstile-response': turnstileToken,
             }),
           });
           const data = await res.json().catch(() => ({}));
@@ -140,6 +286,13 @@ Subscribe
         } catch {
           showStatus('Network error. Please check your connection and try again.', true);
         } finally {
+          latestToken = '';
+          if (widgetId !== undefined && window.turnstile) {
+            window.turnstile.reset(widgetId);
+          }
+          if (tsContainer) {
+            tsContainer.classList.remove('mt-2.5');
+          }
           if (button) {
             button.disabled = false;
             button.textContent = 'Subscribe';
